@@ -4,53 +4,67 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tiscord — Tymczasowy komunikator P2P (do 4 osób)</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Wbudowana ikona SVG (eliminuje błąd 404 dla favicon.ico) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235865f2'/%3E%3Cpath fill='%23fff' d='M48.5 18.8a34 34 0 0 0-8.4-2.6l-.4.8a28 28 0 0 0-15.4 0l-.4-.8a34 34 0 0 0-8.4 2.6C10.2 26.8 8.8 34.6 9.5 42.3a34.4 34.4 0 0 0 10.3 5.2l2.1-3.4c-1.1-.4-2.2-.9-3.2-1.5l.8-.6c6.1 2.8 12.9 2.8 19 0l.8.6c-1 .6-2.1 1.1-3.2 1.5l2.1 3.4a34.4 34.4 0 0 0 10.3-5.2c.8-8.9-1.4-16.6-5.9-23.5ZM24.5 37.6c-2 0-3.7-1.9-3.7-4.2s1.6-4.2 3.7-4.2 3.7 1.9 3.7 4.2-1.6 4.2-3.7 4.2Zm15 0c-2 0-3.7-1.9-3.7-4.2s1.6-4.2 3.7-4.2 3.7 1.9 3.7 4.2-1.6 4.2-3.7 4.2Z'/%3E%3C/svg%3E">
     <!-- PeerJS do obsługi WebRTC P2P Mesh -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <!-- Czcionka Inter & JetBrains Mono -->
+    <!-- Czcionki Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        discord: {
-                            darkest: '#1e1f22',
-                            sidebar: '#2b2d31',
-                            main: '#313338',
-                            input: '#383a40',
-                            hover: '#3f4147',
-                            blurple: '#5865f2',
-                            blurpleHover: '#4752c4',
-                            text: '#dbdee1',
-                            muted: '#949ba4',
-                            green: '#23a559',
-                            yellow: '#f0b232',
-                            red: '#da373c',
-                            redHover: '#a12829',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
     <style>
-        /* Niestandardowe paski przewijania w stylu Discorda */
+        /* === ZMIENNE KOLORYSTYCZNE (PALETA DISCORDA) === */
+        :root {
+            --bg-darkest: #1e1f22;
+            --bg-sidebar: #2b2d31;
+            --bg-main: #313338;
+            --bg-input: #383a40;
+            --bg-hover: #3f4147;
+            --blurple: #5865f2;
+            --blurple-hover: #4752c4;
+            --text-main: #dbdee1;
+            --text-muted: #949ba4;
+            --text-white: #ffffff;
+            --green: #23a559;
+            --yellow: #f0b232;
+            --red: #da373c;
+            --red-hover: #a12829;
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-dark: rgba(0, 0, 0, 0.32);
+        }
+
+        /* === RESET & PODSTAWY === */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-darkest);
+            color: var(--text-main);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input {
+            font-family: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Paski przewijania */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: #2b2d31;
+            background: var(--bg-sidebar);
             border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb {
@@ -61,110 +75,1122 @@
             background: #111214;
         }
 
-        /* Animacja pulsowania dla licznika < 1 minuty */
+        /* Animacje */
         @keyframes urgentPulse {
-            0%, 100% {
-                opacity: 1;
-                transform: scale(1);
-            }
-            50% {
-                opacity: 0.72;
-                transform: scale(1.03);
-            }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.72; transform: scale(1.03); }
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
         .timer-urgent {
+            color: var(--red) !important;
             animation: urgentPulse 1s ease-in-out infinite;
         }
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.25);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
 
-        /* Zielona obwódka mówiącego użytkownika (kafelek i awatar) */
+        /* Wskaźnik mówienia (zielona obwódka) */
         .avatar-speaking {
-            box-shadow: 0 0 0 3px #23a559, 0 0 12px rgba(35, 165, 89, 0.55);
+            box-shadow: 0 0 0 3px var(--green), 0 0 12px rgba(35, 165, 89, 0.55);
         }
         .tile-speaking {
-            border-color: #23a559 !important;
-            box-shadow: 0 0 0 2px #23a559, 0 0 16px rgba(35, 165, 89, 0.35);
+            border-color: var(--green) !important;
+            box-shadow: 0 0 0 2px var(--green), 0 0 16px rgba(35, 165, 89, 0.35);
         }
 
-        /* Kafelki PIN */
+        /* === EKRAN STARTOWY (LOGOWANIE) === */
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-darkest);
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-main);
+            border-radius: 16px;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            padding: 28px;
+            margin: auto;
+        }
+
+        .login-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .logo-badge {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: var(--blurple);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 24px rgba(88, 101, 242, 0.3);
+            margin-bottom: 14px;
+            color: #fff;
+        }
+
+        .logo-badge svg {
+            width: 38px;
+            height: 38px;
+        }
+
+        .login-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-white);
+            letter-spacing: -0.02em;
+        }
+
+        .login-subtitle {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .login-subtitle strong {
+            color: var(--text-main);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 7px;
+        }
+
+        .text-input {
+            width: 100%;
+            background: var(--bg-darkest);
+            color: var(--text-white);
+            border: 1px solid rgba(0, 0, 0, 0.45);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .text-input::placeholder {
+            color: rgba(148, 155, 164, 0.55);
+        }
+
+        .text-input:focus {
+            border-color: var(--blurple);
+            box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.32);
+        }
+
+        .pin-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+        }
+
+        .pin-box {
+            width: 100%;
+            height: 54px;
+            background: var(--bg-darkest);
+            color: var(--text-white);
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 22px;
+            font-weight: 700;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.45);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
         .pin-box:focus {
-            border-color: #5865f2;
+            border-color: var(--blurple);
             box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.35);
+        }
+
+        .pin-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .status-alert {
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 14px;
+            border: 1px solid transparent;
+            line-height: 1.4;
+        }
+        .status-alert.info {
+            background: rgba(88, 101, 242, 0.16);
+            border-color: rgba(88, 101, 242, 0.4);
+            color: #c7d2fe;
+        }
+        .status-alert.warning {
+            background: rgba(240, 178, 50, 0.14);
+            border-color: rgba(240, 178, 50, 0.4);
+            color: #fde68a;
+        }
+        .status-alert.error {
+            background: rgba(218, 55, 60, 0.16);
+            border-color: rgba(218, 55, 60, 0.45);
+            color: #fca5a5;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--blurple);
+            color: #fff;
+            font-weight: 600;
+            font-size: 15px;
+            padding: 13px 18px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 8px 20px rgba(88, 101, 242, 0.25);
+            transition: background 0.15s, transform 0.1s, opacity 0.15s;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--blurple-hover);
+        }
+        .btn-primary:active:not(:disabled) {
+            transform: scale(0.99);
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .login-footer {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        /* === GŁÓWNY INTERFEJS APLIKACJI === */
+        #app-screen {
+            display: flex;
+            flex-direction: row;
+            height: 100vh;
+            width: 100%;
+            background: var(--bg-main);
+            overflow: hidden;
+        }
+
+        /* Lewy panel boczny */
+        .sidebar {
+            width: 290px;
+            background: var(--bg-sidebar);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-dark);
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-dark);
+            background: rgba(30, 31, 34, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--blurple);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .brand-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .brand-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-white);
+            line-height: 1.2;
+        }
+
+        .room-pin {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .conn-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-darkest);
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            font-size: 11px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--yellow);
+        }
+        .status-dot.online { background: var(--green); }
+        .status-dot.waiting { background: var(--yellow); }
+        .status-dot.offline { background: var(--red); }
+
+        .sidebar-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .timer-card {
+            background: var(--bg-darkest);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .timer-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .timer-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text-white);
+            letter-spacing: 0.04em;
+            margin-top: 2px;
+        }
+
+        .timer-sub {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .mic-warning {
+            background: rgba(240, 178, 50, 0.12);
+            border: 1px solid rgba(240, 178, 50, 0.35);
+            color: #fde68a;
+            font-size: 11.5px;
+            border-radius: 8px;
+            padding: 8px 10px;
+            line-height: 1.35;
+        }
+
+        .participants-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            padding: 0 4px;
+            margin-bottom: 6px;
+        }
+
+        .participants-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .participant-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: rgba(63, 65, 71, 0.35);
+            transition: background 0.15s;
+        }
+        .participant-row:hover {
+            background: rgba(63, 65, 71, 0.65);
+        }
+
+        .p-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .p-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            color: #fff;
+            font-weight: 700;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: box-shadow 0.15s;
+        }
+
+        .p-meta {
+            min-width: 0;
+        }
+
+        .p-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-white);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .p-name span {
+            font-size: 10.5px;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .p-badges {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 2px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 9px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .badge-screen { background: rgba(35, 165, 89, 0.22); color: #6ee7b7; }
+        .badge-video { background: rgba(88, 101, 242, 0.25); color: #c7d2fe; }
+        .badge-muted-local { background: rgba(218, 55, 60, 0.25); color: #fca5a5; }
+        .p-state-text { font-size: 10.5px; color: var(--text-muted); }
+
+        .p-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 5px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s;
+        }
+        .icon-btn:hover {
+            background: var(--bg-darkest);
+            color: #fff;
+        }
+        .icon-btn.active-red {
+            background: rgba(218, 55, 60, 0.24);
+            color: var(--red);
+        }
+
+        /* Dolny panel sterowania */
+        .sidebar-controls {
+            padding: 10px 12px;
+            background: var(--bg-darkest);
+            border-top: 1px solid var(--border-dark);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .ctrl-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 4px;
+            border-radius: 8px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+        .ctrl-btn:hover {
+            background: var(--bg-hover);
+        }
+        .ctrl-btn svg {
+            width: 17px;
+            height: 17px;
+        }
+        .ctrl-btn.state-danger {
+            background: rgba(218, 55, 60, 0.2);
+            border-color: rgba(218, 55, 60, 0.45);
+            color: #fca5a5;
+        }
+        .ctrl-btn.state-green {
+            background: rgba(35, 165, 89, 0.22);
+            border-color: rgba(35, 165, 89, 0.5);
+            color: #6ee7b7;
+        }
+        .ctrl-btn.state-blurple {
+            background: rgba(88, 101, 242, 0.28);
+            border-color: rgba(88, 101, 242, 0.55);
+            color: #c7d2fe;
+        }
+
+        .btn-reset {
+            width: 100%;
+            background: var(--red);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: background 0.15s;
+        }
+        .btn-reset:hover {
+            background: var(--red-hover);
+        }
+
+        /* === GŁÓWNY OBSZAR (WIDEO + CZAT) === */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            position: relative;
+        }
+
+        .video-section {
+            padding: 10px 12px;
+            background: rgba(30, 31, 34, 0.55);
+            border-bottom: 1px solid var(--border-dark);
+            flex-shrink: 0;
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+            max-height: 33vh;
+            overflow-y: auto;
+        }
+
+        .video-tile {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            background: var(--bg-sidebar);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .video-tile video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .video-tile video.screen-fit {
+            object-fit: contain;
+            background: #000;
+        }
+
+        .tile-avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            color: #fff;
+            font-weight: 700;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+
+        .tile-footer {
+            position: absolute;
+            left: 7px;
+            right: 7px;
+            bottom: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .tile-name {
+            background: rgba(0, 0, 0, 0.72);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            max-width: 74%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tile-icons {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tile-badge {
+            background: rgba(0, 0, 0, 0.72);
+            color: var(--text-main);
+            border: none;
+            padding: 4px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tile-badge.muted-red {
+            background: rgba(218, 55, 60, 0.9);
+            color: #fff;
+        }
+        .tile-badge-btn {
+            cursor: pointer;
+        }
+        .tile-badge-btn:hover {
+            background: #000;
+        }
+
+        /* Nagłówek kanału czatu */
+        .chat-header {
+            height: 42px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .chat-header-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .chat-hash {
+            color: var(--text-muted);
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .chat-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-white);
+        }
+        .chat-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Historia wiadomości */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        .sys-msg {
+            display: flex;
+            justify-content: center;
+            margin: 4px 0;
+        }
+        .sys-msg span {
+            background: rgba(30, 31, 34, 0.85);
+            color: var(--text-muted);
+            font-size: 11.5px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            text-align: center;
+        }
+
+        .chat-msg {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: background 0.12s;
+        }
+        .chat-msg:hover {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        .msg-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            color: #fff;
+            font-weight: 700;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .msg-content {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+        .msg-author {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-white);
+        }
+        .msg-author small {
+            font-size: 10.5px;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+        .msg-time {
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+        .msg-text {
+            font-size: 14px;
+            color: var(--text-main);
+            line-height: 1.45;
+            margin-top: 2px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .msg-gif {
+            margin-top: 6px;
+            border-radius: 12px;
+            max-width: min(300px, 100%);
+            max-height: 240px;
+            object-fit: contain;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.25);
+        }
+
+        /* Popovery: Emotki & GIF */
+        .popover {
+            position: absolute;
+            bottom: 66px;
+            right: 16px;
+            z-index: 20;
+            background: var(--bg-sidebar);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+            padding: 12px;
+        }
+
+        .popover-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .popover-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .popover-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+        .popover-close:hover {
+            color: #fff;
+            background: var(--bg-hover);
+        }
+
+        #emoji-picker {
+            width: 290px;
+        }
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .emoji-item {
+            background: transparent;
+            border: none;
+            font-size: 20px;
+            padding: 5px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .emoji-item:hover {
+            background: var(--bg-hover);
+        }
+
+        #gif-picker {
+            width: min(370px, calc(100vw - 32px));
+            display: flex;
+            flex-direction: column;
+            max-height: 390px;
+        }
+        .gif-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .gif-input {
+            flex: 1;
+            min-width: 0;
+            background: var(--bg-darkest);
+            color: #fff;
+            font-size: 12px;
+            border-radius: 8px;
+            padding: 8px 10px;
+            border: 1px solid rgba(0, 0, 0, 0.4);
+            outline: none;
+        }
+        .gif-input:focus {
+            border-color: var(--blurple);
+        }
+        .gif-action-btn {
+            background: var(--blurple);
+            color: #fff;
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 0 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .gif-action-btn:hover {
+            background: var(--blurple-hover);
+        }
+        .gif-action-btn.secondary {
+            background: var(--bg-input);
+            color: var(--text-main);
+        }
+        .gif-action-btn.secondary:hover {
+            background: var(--bg-hover);
+        }
+        .gif-status {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            line-height: 1.35;
+        }
+        .gif-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            overflow-y: auto;
+            flex: 1;
+            max-height: 220px;
+        }
+        .gif-item {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-darkest);
+            padding: 0;
+            height: 92px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .gif-item:hover {
+            border-color: var(--blurple);
+        }
+        .gif-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Pasek wpisywania wiadomości */
+        .chat-input-wrap {
+            padding: 6px 14px 12px;
+            flex-shrink: 0;
+        }
+        .chat-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-input);
+            border-radius: 12px;
+            padding: 6px 10px;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+        }
+        .chat-form:focus-within {
+            border-color: rgba(88, 101, 242, 0.65);
+        }
+        #chat-input {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            padding: 6px 4px;
+        }
+        #chat-input::placeholder {
+            color: var(--text-muted);
+        }
+        .chat-tool-btn {
+            background: var(--bg-main);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background 0.15s;
+            flex-shrink: 0;
+        }
+        .chat-tool-btn:hover {
+            background: var(--bg-hover);
+        }
+        .chat-send-btn {
+            background: var(--blurple);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 9px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .chat-send-btn:hover {
+            background: var(--blurple-hover);
+        }
+
+        /* Nakładka końca sesji */
+        #timeout-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(30, 31, 34, 0.94);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .timeout-card {
+            background: var(--bg-main);
+            border: 1px solid rgba(218, 55, 60, 0.45);
+            border-radius: 16px;
+            padding: 30px 24px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        }
+        .timeout-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(218, 55, 60, 0.18);
+            color: var(--red);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+        .timeout-card h3 {
+            font-size: 20px;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        .timeout-card p {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* === RESPONSYWNOŚĆ (MOBILE / TABLET) === */
+        @media (max-width: 820px) {
+            #app-screen {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                max-height: 44vh;
+                border-right: none;
+                border-bottom: 1px solid var(--border-dark);
+            }
+            .timer-value {
+                font-size: 28px;
+            }
+            .chat-subtitle {
+                display: none;
+            }
+            .video-grid {
+                grid-template-columns: repeat(2, 1fr);
+                max-height: 28vh;
+            }
         }
     </style>
 </head>
-<body class="bg-discord-darkest text-discord-text font-sans antialiased h-screen overflow-hidden">
+<body>
 
     <!-- ==================== EKRAN STARTOWY (LOGOWANIE NICK + PIN) ==================== -->
-    <div id="login-screen" class="fixed inset-0 z-30 flex items-center justify-center bg-discord-darkest p-4 overflow-y-auto">
-        <div class="w-full max-w-md bg-discord-main rounded-2xl shadow-2xl border border-white/5 p-6 sm:p-8 my-auto">
-            <!-- Logo i nagłówek -->
-            <div class="flex flex-col items-center text-center mb-6">
-                <div class="w-16 h-16 rounded-2xl bg-discord-blurple flex items-center justify-center shadow-lg shadow-discord-blurple/25 mb-3.5">
-                    <svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="logo-badge">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/>
                     </svg>
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Tiscord</h1>
-                <p class="text-sm text-discord-muted mt-1 leading-relaxed">
-                    Tymczasowy pokój P2P dla maks. <span class="text-discord-text font-semibold">4 osób</span>.<br />
-                    Sesja wygasa automatycznie po <span class="text-discord-text font-semibold">1 godzinie</span>.
+                <h1 class="login-title">Tiscord</h1>
+                <p class="login-subtitle">
+                    Tymczasowy pokój P2P dla maks. <strong>4 osób</strong>.<br>
+                    Sesja wygasa automatycznie po <strong>1 godzinie</strong>.
                 </p>
             </div>
 
-            <!-- Formularz logowania -->
-            <form id="login-form" class="space-y-4">
-                <!-- Pole nazwy użytkownika (nick) -->
-                <div>
-                    <label for="nickname-input" class="block text-xs font-bold uppercase tracking-wider text-discord-muted mb-1.5">
-                        Twoja nazwa (nick)
-                    </label>
-                    <input
-                        id="nickname-input"
-                        type="text"
-                        maxlength="24"
-                        autocomplete="off"
-                        placeholder="np. Alex, Kasia, Marek..."
-                        class="w-full bg-discord-darkest text-white rounded-lg py-3 px-4 border border-black/40 focus:border-discord-blurple focus:ring-2 focus:ring-discord-blurple/35 outline-none transition-all placeholder:text-discord-muted/50 text-sm sm:text-base"
-                        required
-                    />
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="nickname-input" class="form-label">Twoja nazwa (nick)</label>
+                    <input id="nickname-input" type="text" maxlength="24" autocomplete="off" placeholder="np. Alex, Kasia, Marek..." class="text-input" required>
                 </div>
 
-                <!-- 6 kratek na kod PIN -->
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-discord-muted mb-2">
-                        Kod PIN pokoju (4 lub 6 cyfr)
-                    </label>
-                    <div id="pin-boxes" class="grid grid-cols-6 gap-2 sm:gap-2.5">
-                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-full h-12 sm:h-14 bg-discord-darkest text-white text-center font-mono text-xl sm:text-2xl font-bold rounded-lg border border-black/40 outline-none transition-all" aria-label="Cyfra 1" />
-                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-full h-12 sm:h-14 bg-discord-darkest text-white text-center font-mono text-xl sm:text-2xl font-bold rounded-lg border border-black/40 outline-none transition-all" aria-label="Cyfra 2" />
-                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-full h-12 sm:h-14 bg-discord-darkest text-white text-center font-mono text-xl sm:text-2xl font-bold rounded-lg border border-black/40 outline-none transition-all" aria-label="Cyfra 3" />
-                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-full h-12 sm:h-14 bg-discord-darkest text-white text-center font-mono text-xl sm:text-2xl font-bold rounded-lg border border-black/40 outline-none transition-all" aria-label="Cyfra 4" />
-                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-full h-12 sm:h-14 bg-discord-darkest text-white text-center font-mono text-xl sm:text-2xl font-bold rounded-lg border border-black/40 outline-none transition-all" aria-label="Cyfra 5" />
-                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-full h-12 sm:h-14 bg-discord-darkest text-white text-center font-mono text-xl sm:text-2xl font-bold rounded-lg border border-black/40 outline-none transition-all" aria-label="Cyfra 6" />
+                <div class="form-group">
+                    <label class="form-label">Kod PIN pokoju (4 lub 6 cyfr)</label>
+                    <div id="pin-boxes" class="pin-grid">
+                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box" aria-label="Cyfra 1">
+                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box" aria-label="Cyfra 2">
+                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box" aria-label="Cyfra 3">
+                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box" aria-label="Cyfra 4">
+                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box" aria-label="Cyfra 5">
+                        <input type="text" inputmode="numeric" maxlength="1" class="pin-box" aria-label="Cyfra 6">
                     </div>
-                    <p class="text-[11px] text-discord-muted mt-2 text-center">
-                        Obsługuje wklejanie kodu, strzałki ← → i Backspace.
-                    </p>
+                    <p class="pin-hint">Obsługuje wklejanie kodu, strzałki ← → i Backspace.</p>
                 </div>
 
-                <!-- Komunikaty błędów / statusu -->
-                <div id="login-status" class="hidden rounded-lg p-3 text-xs sm:text-sm font-medium border"></div>
+                <div id="login-status" class="status-alert hidden"></div>
 
-                <button
-                    id="connect-btn"
-                    type="submit"
-                    class="w-full bg-discord-blurple hover:bg-discord-blurpleHover active:scale-[0.99] text-white font-semibold py-3.5 px-5 rounded-lg transition-all shadow-lg shadow-discord-blurple/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-                >
+                <button id="connect-btn" type="submit" class="btn-primary">
                     <span id="connect-btn-text">Połącz</span>
-                    <svg id="connect-spinner" class="hidden w-5 h-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                    </svg>
+                    <span id="connect-spinner" class="spinner hidden"></span>
                 </button>
             </form>
 
-            <!-- Stopka -->
-            <div class="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-discord-muted">
+            <div class="login-footer">
                 <span>WebRTC Mesh (P2P)</span>
                 <span>Audio • Wideo • Ekran • GIF</span>
             </div>
@@ -172,192 +1198,147 @@
     </div>
 
     <!-- ==================== GŁÓWNY INTERFEJS APLIKACJI ==================== -->
-    <div id="app-screen" class="hidden flex-col md:flex-row h-screen w-full bg-discord-main overflow-hidden">
-
+    <div id="app-screen" class="hidden">
         <!-- LEWY PANEL BOCZNY -->
-        <aside class="w-full md:w-72 lg:w-80 bg-discord-sidebar flex flex-col border-b md:border-b-0 md:border-r border-black/30 shrink-0 max-h-[42vh] md:max-h-full">
-
-            <!-- Nagłówek z logo i pokojem -->
-            <div class="px-4 py-3 border-b border-black/25 flex items-center justify-between bg-discord-darkest/50 shrink-0">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-discord-blurple flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-row">
+                    <div class="brand-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/>
                         </svg>
                     </div>
-                    <div class="min-w-0">
-                        <div class="font-bold text-white leading-tight text-sm truncate">Tiscord</div>
-                        <div id="room-pin-badge" class="text-[11px] font-mono text-discord-muted">Pokój #------</div>
+                    <div>
+                        <div class="brand-name">Tiscord</div>
+                        <div id="room-pin-badge" class="room-pin">Pokój #------</div>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 bg-discord-darkest px-2.5 py-1 rounded-full border border-white/5 shrink-0">
-                    <span id="status-dot" class="w-2 h-2 rounded-full bg-discord-yellow"></span>
-                    <span id="status-text" class="text-[11px] font-medium text-discord-text">Łączenie</span>
+                <div class="conn-badge">
+                    <span id="status-dot" class="status-dot waiting"></span>
+                    <span id="status-text">Łączenie</span>
                 </div>
             </div>
 
-            <!-- Środek panelu: licznik i lista uczestników -->
-            <div class="flex-1 overflow-y-auto p-3 space-y-3">
-
-                <!-- Licznik 1 godziny (60:00) -->
-                <div class="bg-discord-darkest rounded-xl p-3 text-center border border-white/5 shadow-inner">
-                    <div class="text-[10px] uppercase tracking-wider font-bold text-discord-muted">Pozostały czas sesji</div>
-                    <div id="countdown-timer" class="font-mono text-3xl sm:text-4xl font-bold text-white tracking-wider mt-0.5 transition-colors">
-                        60:00
-                    </div>
-                    <div id="timer-subtitle" class="text-[10px] text-discord-muted mt-0.5">Limit 1 godziny na pokój</div>
+            <div class="sidebar-body">
+                <div class="timer-card">
+                    <div class="timer-label">Pozostały czas sesji</div>
+                    <div id="countdown-timer" class="timer-value">60:00</div>
+                    <div id="timer-subtitle" class="timer-sub">Limit 1 godziny na pokój</div>
                 </div>
 
-                <!-- Ostrzeżenie mikrofonu -->
-                <div id="mic-warning-banner" class="hidden bg-discord-yellow/10 border border-discord-yellow/30 text-discord-yellow text-[11px] rounded-lg p-2 leading-snug">
+                <div id="mic-warning-banner" class="mic-warning hidden">
                     Brak mikrofonu — działasz w trybie tylko tekstowym / odsłuchu.
                 </div>
 
-                <!-- Lista uczestników (z prywatnym wyciszaniem) -->
                 <div>
-                    <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-discord-muted px-1 mb-1.5">
+                    <div class="participants-header">
                         <span>Uczestnicy</span>
                         <span id="participant-count">1 / 4</span>
                     </div>
-                    <div id="sidebar-participants" class="space-y-1.5">
-                        <!-- Renderowane dynamicznie przez JS -->
-                    </div>
+                    <div id="sidebar-participants" class="participants-list"></div>
                 </div>
             </div>
 
-            <!-- Dolny pasek przycisków sterowania -->
-            <div class="p-2.5 sm:p-3 bg-discord-darkest border-t border-black/30 space-y-2 shrink-0">
-                <div class="grid grid-cols-4 gap-1.5">
-                    <!-- Mute -->
-                    <button id="mute-btn" type="button" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg bg-discord-main hover:bg-discord-hover text-discord-text text-[10px] font-semibold transition-all border border-white/5" title="Wycisz / włącz mikrofon">
-                        <svg id="mute-icon-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            <div class="sidebar-controls">
+                <div class="controls-grid">
+                    <button id="mute-btn" type="button" class="ctrl-btn" title="Wycisz / włącz mikrofon">
+                        <svg id="mute-icon-on" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
                         </svg>
-                        <svg id="mute-icon-off" class="hidden w-4 h-4 text-discord-red" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18" />
+                        <svg id="mute-icon-off" class="hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/>
                         </svg>
-                        <span id="mute-label">Mikrofon</span>
+                        <span>Mikrofon</span>
                     </button>
 
-                    <!-- Deafen -->
-                    <button id="deafen-btn" type="button" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg bg-discord-main hover:bg-discord-hover text-discord-text text-[10px] font-semibold transition-all border border-white/5" title="Wycisz / włącz dźwięk">
-                        <svg id="deafen-icon-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <button id="deafen-btn" type="button" class="ctrl-btn" title="Wycisz / włącz dźwięk">
+                        <svg id="deafen-icon-on" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
                         </svg>
-                        <svg id="deafen-icon-off" class="hidden w-4 h-4 text-discord-red" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        <svg id="deafen-icon-off" class="hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
                         </svg>
-                        <span id="deafen-label">Dźwięk</span>
+                        <span>Dźwięk</span>
                     </button>
 
-                    <!-- Kamera (Wideo) -->
-                    <button id="video-btn" type="button" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg bg-discord-main hover:bg-discord-hover text-discord-text text-[10px] font-semibold transition-all border border-white/5" title="Włącz / wyłącz kamerę">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    <button id="video-btn" type="button" class="ctrl-btn" title="Włącz / wyłącz kamerę">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                         </svg>
                         <span id="video-label">Kamera</span>
                     </button>
 
-                    <!-- Udostępnij ekran -->
-                    <button id="screen-btn" type="button" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg bg-discord-main hover:bg-discord-hover text-discord-text text-[10px] font-semibold transition-all border border-white/5" title="Udostępnij ekran">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    <button id="screen-btn" type="button" class="ctrl-btn" title="Udostępnij ekran">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                         </svg>
                         <span id="screen-label">Ekran</span>
                     </button>
                 </div>
 
-                <button
-                    id="reset-now-btn"
-                    type="button"
-                    class="w-full py-2 px-3 rounded-lg bg-discord-red hover:bg-discord-redHover text-white text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm"
-                >
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                <button id="reset-now-btn" type="button" class="btn-reset">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                     </svg>
                     <span>Rozłącz i zresetuj teraz</span>
                 </button>
             </div>
         </aside>
 
-        <!-- GŁÓWNY OBSZAR: SIATKA WIDEO + CZAT TEKSTOWY -->
-        <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-discord-main relative">
-
-            <!-- Górna sekcja: Siatka kafelków uczestników (1–4 osoby) -->
-            <section class="p-2.5 sm:p-3 bg-discord-darkest/60 border-b border-black/30 shrink-0">
-                <div id="video-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 max-h-[34vh] overflow-y-auto">
-                    <!-- Kafelki renderowane dynamicznie -->
-                </div>
+        <!-- GŁÓWNY OBSZAR: SIATKA WIDEO + CZAT -->
+        <main class="main-area">
+            <section class="video-section">
+                <div id="video-grid" class="video-grid"></div>
             </section>
 
-            <!-- Nagłówek kanału czatu -->
-            <header class="h-10 px-4 border-b border-black/25 flex items-center justify-between shrink-0 bg-discord-main">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-discord-muted text-lg font-semibold">#</span>
-                    <h2 class="font-bold text-white text-sm truncate">czat-ogólny</h2>
+            <header class="chat-header">
+                <div class="chat-header-left">
+                    <span class="chat-hash">#</span>
+                    <h2 class="chat-title">czat-ogólny</h2>
                 </div>
-                <span class="text-[11px] text-discord-muted hidden sm:inline">P2P Mesh • Historia znika po 60:00</span>
+                <span class="chat-subtitle">P2P Mesh • Historia znika po 60:00</span>
             </header>
 
-            <!-- Historia wiadomości -->
-            <div id="messages-container" class="flex-1 overflow-y-auto px-3 sm:px-4 py-3 space-y-2.5 min-h-0"></div>
+            <div id="messages-container" class="messages-container"></div>
 
-            <!-- PANEL EMOTEK (POPOVER) -->
-            <div id="emoji-picker" class="hidden absolute bottom-16 right-4 z-20 w-72 bg-discord-sidebar border border-white/10 rounded-xl shadow-2xl p-3">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-discord-muted">Emotki</span>
-                    <button id="close-emoji-btn" type="button" class="text-discord-muted hover:text-white text-xs px-1.5 py-0.5 rounded">✕</button>
+            <!-- POPOVER EMOTEK -->
+            <div id="emoji-picker" class="popover hidden">
+                <div class="popover-header">
+                    <span class="popover-title">Emotki</span>
+                    <button id="close-emoji-btn" type="button" class="popover-close">✕</button>
                 </div>
-                <div id="emoji-grid" class="grid grid-cols-7 gap-1 max-h-48 overflow-y-auto">
-                    <!-- Emotki wstawiane przez JS -->
-                </div>
+                <div id="emoji-grid" class="emoji-grid"></div>
             </div>
 
-            <!-- PANEL GIF-ÓW Z TENORA (POPOVER) -->
-            <div id="gif-picker" class="hidden absolute bottom-16 right-4 z-20 w-80 sm:w-96 bg-discord-sidebar border border-white/10 rounded-xl shadow-2xl p-3 flex flex-col max-h-[380px]">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-discord-muted">GIF-y (Tenor)</span>
-                    <button id="close-gif-btn" type="button" class="text-discord-muted hover:text-white text-xs px-1.5 py-0.5 rounded">✕</button>
+            <!-- POPOVER GIF (TENOR + WŁASNY URL, BEZ LOKALNYCH PLIKÓW 404) -->
+            <div id="gif-picker" class="popover hidden">
+                <div class="popover-header">
+                    <span class="popover-title">GIF-y (Tenor / URL)</span>
+                    <button id="close-gif-btn" type="button" class="popover-close">✕</button>
                 </div>
-                <div class="flex gap-1.5 mb-2">
-                    <input id="gif-search-input" type="text" placeholder="Szukaj GIF-a (np. cat, dance, wow)..." class="flex-1 bg-discord-darkest text-white text-xs rounded-lg px-2.5 py-2 border border-black/40 outline-none focus:border-discord-blurple" />
-                    <button id="gif-search-btn" type="button" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white text-xs font-semibold px-3 rounded-lg transition-colors">Szukaj</button>
+                <div class="gif-row">
+                    <input id="gif-search-input" type="text" placeholder="Szukaj GIF-a w Tenor (np. cat, wow)..." class="gif-input">
+                    <button id="gif-search-btn" type="button" class="gif-action-btn">Szukaj</button>
                 </div>
-                <!-- Wklej własny link GIF -->
-                <div class="flex gap-1.5 mb-2">
-                    <input id="gif-url-input" type="url" placeholder="Lub wklej bezpośredni link .gif..." class="flex-1 bg-discord-darkest text-white text-xs rounded-lg px-2.5 py-1.5 border border-black/40 outline-none focus:border-discord-blurple" />
-                    <button id="gif-send-url-btn" type="button" class="bg-discord-input hover:bg-discord-hover text-discord-text text-xs font-semibold px-2.5 rounded-lg transition-colors">Wyślij</button>
+                <div class="gif-row">
+                    <input id="gif-url-input" type="url" placeholder="Wklej URL (https://... .gif/.webp/.png)" class="gif-input">
+                    <button id="gif-send-url-btn" type="button" class="gif-action-btn secondary">Wyślij GIF</button>
                 </div>
-                <div id="gif-status" class="text-[11px] text-discord-muted mb-1.5">Popularne GIF-y</div>
-                <div id="gif-grid" class="grid grid-cols-2 gap-2 overflow-y-auto flex-1 pr-1">
-                    <!-- GIF-y ładowane dynamicznie -->
-                </div>
+                <div id="gif-status" class="gif-status">Wpisz frazę, aby wyszukać w Tenor, albo wklej bezpośredni link HTTPS.</div>
+                <div id="gif-grid" class="gif-grid"></div>
             </div>
 
-            <!-- Pole wpisywania wiadomości -->
-            <div class="p-2.5 sm:p-3.5 pt-1 shrink-0">
-                <form id="chat-form" class="flex items-center gap-1.5 sm:gap-2 bg-discord-input rounded-xl px-2.5 sm:px-3 py-1.5 border border-black/20 focus-within:border-discord-blurple/60 transition-colors">
-                    <input
-                        id="chat-input"
-                        type="text"
-                        autocomplete="off"
-                        placeholder="Napisz wiadomość na #czat-ogólny..."
-                        class="flex-1 bg-transparent text-discord-text placeholder:text-discord-muted text-sm outline-none py-1.5 min-w-0"
-                    />
-                    <!-- Przycisk GIF -->
-                    <button id="gif-btn" type="button" class="px-2 py-1 rounded-md bg-discord-main hover:bg-discord-hover text-discord-text text-[11px] font-extrabold tracking-wide transition-colors border border-white/10 shrink-0" title="Wyślij GIF z Tenora">
-                        GIF
-                    </button>
-                    <!-- Przycisk Emotek -->
-                    <button id="emoji-btn" type="button" class="p-1.5 rounded-lg hover:bg-discord-hover text-discord-text transition-colors text-base leading-none shrink-0" title="Wstaw emotkę">
-                        😊
-                    </button>
-                    <!-- Przycisk Wyślij -->
-                    <button id="send-btn" type="submit" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white p-2 rounded-lg transition-colors shrink-0" title="Wyślij wiadomość">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            <!-- POLE WIADOMOŚCI -->
+            <div class="chat-input-wrap">
+                <form id="chat-form" class="chat-form">
+                    <input id="chat-input" type="text" autocomplete="off" placeholder="Napisz wiadomość na #czat-ogólny...">
+                    <button id="gif-btn" type="button" class="chat-tool-btn" title="Wyślij GIF">GIF</button>
+                    <button id="emoji-btn" type="button" class="chat-tool-btn" title="Wstaw emotkę" style="font-size:15px;padding:3px 7px;">😊</button>
+                    <button id="send-btn" type="submit" class="chat-send-btn" title="Wyślij wiadomość">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                         </svg>
                     </button>
                 </form>
@@ -366,35 +1347,52 @@
     </div>
 
     <!-- ==================== NAKŁADKA KOŃCA SESJI ==================== -->
-    <div id="timeout-overlay" class="hidden fixed inset-0 z-50 bg-discord-darkest/95 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-discord-main border border-discord-red/40 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
-            <div class="w-16 h-16 rounded-full bg-discord-red/20 text-discord-red mx-auto flex items-center justify-center mb-4">
-                <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+    <div id="timeout-overlay" class="hidden">
+        <div class="timeout-card">
+            <div class="timeout-icon">
+                <svg width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </div>
-            <h3 class="text-xl font-bold text-white mb-2">Koniec sesji</h3>
-            <p id="timeout-overlay-text" class="text-sm text-discord-muted leading-relaxed">
-                Czas sesji (60:00) dobiegł końca. Resetowanie...
-            </p>
+            <h3>Koniec sesji</h3>
+            <p id="timeout-overlay-text">Czas sesji (60:00) dobiegł końca. Resetowanie...</p>
         </div>
     </div>
 
-    <!-- Kontener ukrytych elementów <audio> dla każdego zdalnego uczestnika -->
     <div id="remote-audio-container" class="hidden"></div>
 
     <script>
         /**
-         * TISCORD — WebRTC Mesh (max 4 osoby), Audio/Wideo/Ekran, Local Mute, Emotki, Tenor GIF, Timer 60:00
+         * TISCORD — Kompletny komunikator P2P Mesh (max 4 osoby)
+         * Poprawki: czysty CSS (brak cdn.tailwindcss.com), favicon SVG (brak 404),
+         * brak lokalnych GIF-ów 404, STUN/TURN iceServers oraz inteligentny retry slotów PeerJS.
          */
         (() => {
-            // --- Stałe ---
-            const MAX_SLOTS = 4; // slot-0 ... slot-3
-            const SESSION_DURATION_SECONDS = 3600; // 1 godzina (60:00)
+            const MAX_SLOTS = 4; // sloty 0, 1, 2, 3
+            const SESSION_DURATION_SECONDS = 3600; // 60:00
             const ROOM_PREFIX = 'tiscord-room-';
             const SPEAKING_THRESHOLD = 16;
 
-            // Popularne emotki
+            // Konfiguracja ponawiania połączeń P2P do slotów
+            const SLOT_RETRY_DELAY_MS = 1500;
+            const SLOT_MAX_RETRIES = 3;
+
+            // Publiczne serwery STUN + szablon pod własny serwer TURN
+            const PEER_ICE_SERVERS = [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun.cloudflare.com:3478' },
+                /*
+                 * Opcjonalny własny serwer TURN (np. Metered.ca lub Cloudflare TURN)
+                 * dla bardzo restrykcyjnych sieci (symetryczny NAT / LTE):
+                 * {
+                 *     urls: 'turn:twoj-serwer-turn.example.com:3478',
+                 *     username: 'TWOJ_USERNAME',
+                 *     credential: 'TWOJE_HASLO'
+                 * }
+                 */
+            ];
+
             const EMOJIS = [
                 '😀','😂','🤣','😊','😍','🥰','😎','🤩','🥳','🤔',
                 '😅','😢','😭','😡','🤯','😱','😴','🤗','🤭','🫡',
@@ -403,19 +1401,7 @@
                 '🍕','🎮','🎧','🎤','💻','🚀','✅','❌','⚠️','💬'
             ];
 
-            // Fallback GIF-y (gdy API Tenora nie odpowie lub jest limit)
-            const FALLBACK_GIFS = [
-                { title: 'Cześć / Wave', url: 'https://media.tenor.com/hK0iH0rW-wMAAAAC/hello-hi.gif' },
-                { title: 'OK / Thumbs Up', url: 'https://media.tenor.com/2roX3uxz_68AAAAC/cat-thumbs-up.gif' },
-                { title: 'Śmiech / LOL', url: 'https://media.tenor.com/fTTVgygzuLYAAAAC/laughing-cat.gif' },
-                { title: 'Taniec / Dance', url: 'https://media.tenor.com/1s7p0P1s5Q4AAAAC/cat-dance.gif' },
-                { title: 'Klaskanie / Clap', url: 'https://media.tenor.com/k8p6W9i5qN0AAAAC/clap-applause.gif' },
-                { title: 'Wow / Mind Blown', url: 'https://media.tenor.com/s4c6d1b7mSAAAAAC/mind-blown.gif' },
-                { title: 'Popcorn', url: 'https://media.tenor.com/3b4c5d6e7f8AAAAC/michael-jackson-popcorn.gif' },
-                { title: 'GG / Nice', url: 'https://media.tenor.com/9Y2r7jK1d0YAAAAC/nice-noice.gif' }
-            ];
-
-            // --- Referencje DOM ---
+            // Referencje DOM
             const loginScreen = document.getElementById('login-screen');
             const appScreen = document.getElementById('app-screen');
             const loginForm = document.getElementById('login-form');
@@ -439,19 +1425,13 @@
             const muteBtn = document.getElementById('mute-btn');
             const muteIconOn = document.getElementById('mute-icon-on');
             const muteIconOff = document.getElementById('mute-icon-off');
-            const muteLabel = document.getElementById('mute-label');
-
             const deafenBtn = document.getElementById('deafen-btn');
             const deafenIconOn = document.getElementById('deafen-icon-on');
             const deafenIconOff = document.getElementById('deafen-icon-off');
-            const deafenLabel = document.getElementById('deafen-label');
-
             const videoBtn = document.getElementById('video-btn');
             const videoLabel = document.getElementById('video-label');
-
             const screenBtn = document.getElementById('screen-btn');
             const screenLabel = document.getElementById('screen-label');
-
             const resetNowBtn = document.getElementById('reset-now-btn');
 
             const messagesContainer = document.getElementById('messages-container');
@@ -477,46 +1457,44 @@
             const timeoutOverlayText = document.getElementById('timeout-overlay-text');
             const remoteAudioContainer = document.getElementById('remote-audio-container');
 
-            // --- Stan aplikacji ---
+            // Stan aplikacji
             let peer = null;
             let myPeerId = '';
             let myNick = 'Użytkownik';
             let currentPin = '';
             let mySlot = -1;
+            let inRoom = false;
 
             let localAudioStream = null;
             let localCameraStream = null;
             let localScreenStream = null;
-            let activeVideoTrack = null; // kamera lub ekran
+            let activeVideoTrack = null;
 
             let isMuted = false;
             let isDeafened = false;
             let isVideoOn = false;
             let isScreenOn = false;
 
-            // Mapy połączeń i uczestników (klucz = peerId)
-            const dataConns = new Map();       // peerId -> DataConnection
-            const mediaConns = new Map();      // peerId -> MediaConnection
-            const participants = new Map();    // peerId -> { nick, muted, deafened, videoOn, screenOn, localMuted, stream, audioEl, analyser, speaking }
+            const dataConns = new Map();
+            const mediaConns = new Map();
+            const participants = new Map();
+            const retryTimers = new Map();
+            const retryCounts = new Map();
 
-            // Timer 60:00
             let remainingSeconds = SESSION_DURATION_SECONDS;
             let timerInterval = null;
             let resetTimeout = null;
 
-            // Web Audio API
             let audioContext = null;
             let localAnalyser = null;
             let vadInterval = null;
 
             // --- Obsługa 6 kratek PIN ---
             pinBoxes.forEach((box, idx) => {
-                box.addEventListener('input', (e) => {
+                box.addEventListener('input', () => {
                     const val = box.value.replace(/\D/g, '');
                     box.value = val.slice(0, 1);
-                    if (val && idx < pinBoxes.length - 1) {
-                        pinBoxes[idx + 1].focus();
-                    }
+                    if (val && idx < pinBoxes.length - 1) pinBoxes[idx + 1].focus();
                 });
 
                 box.addEventListener('keydown', (e) => {
@@ -536,8 +1514,7 @@
                     pasted.split('').forEach((ch, i) => {
                         if (pinBoxes[i]) pinBoxes[i].value = ch;
                     });
-                    const nextIdx = Math.min(pasted.length, pinBoxes.length - 1);
-                    pinBoxes[nextIdx].focus();
+                    pinBoxes[Math.min(pasted.length, pinBoxes.length - 1)].focus();
                 });
             });
 
@@ -545,17 +1522,10 @@
                 return pinBoxes.map(b => b.value.trim()).join('');
             }
 
-            // --- Pomocnicze UI ---
+            // --- Pomocnicze funkcje UI ---
             function showLoginStatus(msg, type = 'info') {
                 loginStatus.textContent = msg;
-                loginStatus.className = 'rounded-lg p-3 text-xs sm:text-sm font-medium border ';
-                if (type === 'error') {
-                    loginStatus.className += 'bg-discord-red/15 border-discord-red/40 text-red-300';
-                } else if (type === 'warning') {
-                    loginStatus.className += 'bg-discord-yellow/15 border-discord-yellow/40 text-yellow-200';
-                } else {
-                    loginStatus.className += 'bg-discord-blurple/15 border-discord-blurple/40 text-indigo-200';
-                }
+                loginStatus.className = `status-alert ${type}`;
             }
 
             function hideLoginStatus() {
@@ -588,12 +1558,12 @@
                 return colors[Math.abs(hash) % colors.length];
             }
 
-            function updateStatus(text, dotClass) {
+            function updateStatus(text, stateClass) {
                 statusText.textContent = text;
-                statusDot.className = `w-2 h-2 rounded-full ${dotClass}`;
+                statusDot.className = `status-dot ${stateClass}`;
             }
 
-            // --- Timer 60:00 ---
+            // --- Licznik 60:00 ---
             function formatTime(sec) {
                 const m = Math.floor(Math.max(0, sec) / 60);
                 const s = Math.max(0, sec) % 60;
@@ -602,13 +1572,7 @@
 
             function renderTimer() {
                 countdownTimerEl.textContent = formatTime(remainingSeconds);
-                if (remainingSeconds <= 60) {
-                    countdownTimerEl.classList.remove('text-white');
-                    countdownTimerEl.classList.add('text-discord-red', 'timer-urgent');
-                } else {
-                    countdownTimerEl.classList.add('text-white');
-                    countdownTimerEl.classList.remove('text-discord-red', 'timer-urgent');
-                }
+                countdownTimerEl.classList.toggle('timer-urgent', remainingSeconds <= 60);
             }
 
             function startSessionTimer() {
@@ -637,7 +1601,7 @@
                 timerSubtitleEl.textContent = 'Limit 1 godziny na pokój';
             }
 
-            // --- Web Audio API (Detekcja głosu / VAD) ---
+            // --- Web Audio API (Detekcja mówienia / VAD) ---
             function ensureAudioContext() {
                 if (!audioContext) {
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -676,11 +1640,9 @@
             function startVadLoop() {
                 if (vadInterval) return;
                 vadInterval = setInterval(() => {
-                    // Ja
                     const mySpeaking = Boolean(localAnalyser && !isMuted && localAudioStream && getVolume(localAnalyser) > SPEAKING_THRESHOLD);
                     toggleSpeakingVisual(myPeerId, mySpeaking);
 
-                    // Inni
                     participants.forEach((p, id) => {
                         const sp = Boolean(p.analyser && !p.localMuted && !isDeafened && !p.muted && getVolume(p.analyser) > SPEAKING_THRESHOLD);
                         toggleSpeakingVisual(id, sp);
@@ -695,18 +1657,15 @@
                 if (avatar) avatar.classList.toggle('avatar-speaking', isSpeaking);
             }
 
-            // --- Renderowanie listy uczestników i siatki wideo ---
+            // --- Renderowanie uczestników & siatki wideo ---
             function renderAllParticipants() {
-                const total = 1 + participants.size;
-                participantCountEl.textContent = `${total} / ${MAX_SLOTS}`;
+                participantCountEl.textContent = `${1 + participants.size} / ${MAX_SLOTS}`;
 
-                // 1) Lewy panel
                 sidebarParticipantsEl.innerHTML = '';
                 sidebarParticipantsEl.appendChild(createSidebarRow(myPeerId, {
                     nick: myNick,
                     isMe: true,
                     muted: isMuted,
-                    deafened: isDeafened,
                     videoOn: isVideoOn,
                     screenOn: isScreenOn,
                     localMuted: false
@@ -715,7 +1674,6 @@
                     sidebarParticipantsEl.appendChild(createSidebarRow(id, { ...p, isMe: false }));
                 });
 
-                // 2) Siatka wideo
                 videoGridEl.innerHTML = '';
                 videoGridEl.appendChild(createVideoTile(myPeerId, {
                     nick: myNick,
@@ -733,40 +1691,38 @@
 
             function createSidebarRow(peerId, p) {
                 const row = document.createElement('div');
-                row.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-discord-hover/35 hover:bg-discord-hover/60 transition-colors';
+                row.className = 'participant-row';
 
-                const color = getAvatarColor(p.nick);
                 const badges = [];
-                if (p.screenOn) badges.push('<span class="text-[9px] bg-discord-green/20 text-emerald-300 px-1 rounded">EKRAN</span>');
-                else if (p.videoOn) badges.push('<span class="text-[9px] bg-discord-blurple/20 text-indigo-300 px-1 rounded">WIDEO</span>');
-                if (p.localMuted) badges.push('<span class="text-[9px] bg-discord-red/20 text-red-300 px-1 rounded">WYCISZ. PRYW.</span>');
+                if (p.screenOn) badges.push('<span class="badge badge-screen">Ekran</span>');
+                else if (p.videoOn) badges.push('<span class="badge badge-video">Wideo</span>');
+                if (p.localMuted) badges.push('<span class="badge badge-muted-local">Wycisz. pryw.</span>');
 
                 row.innerHTML = `
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div id="avatar-${peerId}" class="w-7 h-7 rounded-full text-white font-bold text-[11px] flex items-center justify-center shrink-0 transition-shadow" style="background:${color}">
+                    <div class="p-info">
+                        <div id="avatar-${peerId}" class="p-avatar" style="background:${getAvatarColor(p.nick)}">
                             ${escapeHtml(getInitials(p.nick))}
                         </div>
-                        <div class="min-w-0">
-                            <div class="text-xs font-semibold text-white truncate">${escapeHtml(p.nick)}${p.isMe ? ' <span class="text-[10px] text-discord-muted font-normal">(Ty)</span>' : ''}</div>
-                            <div class="flex items-center gap-1 mt-0.5 flex-wrap">${badges.join('') || `<span class="text-[10px] text-discord-muted">${p.muted ? 'Wyciszony' : 'Aktywny'}</span>`}</div>
+                        <div class="p-meta">
+                            <div class="p-name">${escapeHtml(p.nick)}${p.isMe ? ' <span>(Ty)</span>' : ''}</div>
+                            <div class="p-badges">${badges.join('') || `<span class="p-state-text">${p.muted ? 'Wyciszony' : 'Aktywny'}</span>`}</div>
                         </div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        ${p.muted ? '<span class="text-discord-red" title="Mikrofon wyciszony"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4M3 3l18 18"/></svg></span>' : ''}
+                    <div class="p-actions">
+                        ${p.muted ? '<span style="color:var(--red);display:inline-flex" title="Mikrofon wyciszony"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M12 18v3m0 0H9m3 0h3"/></svg></span>' : ''}
                     </div>
                 `;
 
-                // Przycisk prywatnego wyciszenia (Local Mute) dla innych osób
                 if (!p.isMe) {
                     const btn = document.createElement('button');
                     btn.type = 'button';
+                    btn.className = `icon-btn ${p.localMuted ? 'active-red' : ''}`;
                     btn.title = p.localMuted ? 'Odcisz tę osobę prywatnie' : 'Wycisz tę osobę prywatnie';
-                    btn.className = `p-1 rounded-md transition-colors ${p.localMuted ? 'bg-discord-red/25 text-discord-red' : 'hover:bg-discord-darkest text-discord-muted hover:text-white'}`;
                     btn.innerHTML = p.localMuted
-                        ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>'
-                        : '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>';
+                        ? '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>'
+                        : '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>';
                     btn.addEventListener('click', () => toggleLocalMute(peerId));
-                    row.lastElementChild.appendChild(btn);
+                    row.querySelector('.p-actions').appendChild(btn);
                 }
 
                 return row;
@@ -775,58 +1731,53 @@
             function createVideoTile(peerId, p) {
                 const tile = document.createElement('div');
                 tile.id = `tile-${peerId}`;
-                tile.className = 'relative aspect-video bg-discord-sidebar rounded-xl overflow-hidden border-2 border-white/5 flex items-center justify-center transition-all';
+                tile.className = 'video-tile';
 
-                const hasVideoTrack = Boolean(p.stream && p.stream.getVideoTracks().length > 0 && (p.videoOn || p.screenOn));
-
-                if (hasVideoTrack) {
+                const hasVideo = Boolean(p.stream && p.stream.getVideoTracks().length > 0 && (p.videoOn || p.screenOn));
+                if (hasVideo) {
                     const video = document.createElement('video');
                     video.srcObject = p.stream;
                     video.autoplay = true;
                     video.playsInline = true;
-                    video.muted = true; // dźwięk idzie przez dedykowane <audio>
-                    video.className = `w-full h-full ${p.screenOn ? 'object-contain bg-black' : 'object-cover'}`;
-                    if (p.isMe && p.videoOn && !p.screenOn) {
-                        video.style.transform = 'scaleX(-1)'; // lustro dla własnej kamery
-                    }
+                    video.muted = true;
+                    if (p.screenOn) video.className = 'screen-fit';
+                    if (p.isMe && p.videoOn && !p.screenOn) video.style.transform = 'scaleX(-1)';
                     tile.appendChild(video);
                 } else {
-                    const color = getAvatarColor(p.nick);
                     const av = document.createElement('div');
-                    av.className = 'w-12 h-12 sm:w-14 sm:h-14 rounded-full text-white font-bold text-lg flex items-center justify-center shadow-lg';
-                    av.style.background = color;
+                    av.className = 'tile-avatar';
+                    av.style.background = getAvatarColor(p.nick);
                     av.textContent = getInitials(p.nick);
                     tile.appendChild(av);
                 }
 
-                // Dolna etykieta z nickiem i ikonami
                 const footer = document.createElement('div');
-                footer.className = 'absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1';
+                footer.className = 'tile-footer';
 
                 const nameBadge = document.createElement('span');
-                nameBadge.className = 'bg-black/70 backdrop-blur-sm text-white text-[11px] font-semibold px-2 py-0.5 rounded-md truncate max-w-[75%]';
+                nameBadge.className = 'tile-name';
                 nameBadge.textContent = p.nick + (p.isMe ? ' (Ty)' : '');
                 footer.appendChild(nameBadge);
 
                 const icons = document.createElement('div');
-                icons.className = 'flex items-center gap-1';
+                icons.className = 'tile-icons';
 
                 if (p.muted) {
                     const m = document.createElement('span');
-                    m.className = 'bg-discord-red/90 text-white p-1 rounded-md';
+                    m.className = 'tile-badge muted-red';
                     m.title = 'Mikrofon wyciszony';
-                    m.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M12 18v3m0 0H9m3 0h3"/></svg>';
+                    m.innerHTML = '<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M12 18v3m0 0H9m3 0h3"/></svg>';
                     icons.appendChild(m);
                 }
 
                 if (!p.isMe) {
                     const lmBtn = document.createElement('button');
                     lmBtn.type = 'button';
+                    lmBtn.className = `tile-badge tile-badge-btn ${p.localMuted ? 'muted-red' : ''}`;
                     lmBtn.title = p.localMuted ? 'Odcisz prywatnie' : 'Wycisz prywatnie';
-                    lmBtn.className = `p-1 rounded-md transition-colors ${p.localMuted ? 'bg-discord-red text-white' : 'bg-black/70 text-discord-text hover:bg-black'}`;
                     lmBtn.innerHTML = p.localMuted
-                        ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>'
-                        : '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>';
+                        ? '<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>'
+                        : '<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>';
                     lmBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         toggleLocalMute(peerId);
@@ -836,50 +1787,41 @@
 
                 footer.appendChild(icons);
                 tile.appendChild(footer);
-
                 return tile;
             }
 
-            // Prywatne wyciszanie (Local Mute) tylko po swojej stronie
             function toggleLocalMute(peerId) {
                 const p = participants.get(peerId);
                 if (!p) return;
                 p.localMuted = !p.localMuted;
-                if (p.audioEl) {
-                    p.audioEl.muted = p.localMuted || isDeafened;
-                }
+                if (p.audioEl) p.audioEl.muted = p.localMuted || isDeafened;
                 renderAllParticipants();
             }
 
-            // --- Czat: wiadomości tekstowe i GIF-y ---
+            // --- Czat: wiadomości tekstowe & GIF ---
             function addMessage({ sender, nick, text, gifUrl, type = 'chat' }) {
                 const timeStr = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
                 const el = document.createElement('div');
 
                 if (type === 'system') {
-                    el.className = 'flex justify-center my-1.5';
-                    el.innerHTML = `<span class="bg-discord-darkest/80 text-discord-muted text-[11px] px-3 py-1 rounded-full border border-white/5 text-center">${escapeHtml(text)} • ${timeStr}</span>`;
+                    el.className = 'sys-msg';
+                    el.innerHTML = `<span>${escapeHtml(text)} • ${timeStr}</span>`;
                 } else {
-                    const color = getAvatarColor(nick);
-                    el.className = 'flex items-start gap-2.5 hover:bg-white/[0.02] px-2 py-1 rounded-lg transition-colors';
+                    el.className = 'chat-msg';
                     const contentHtml = gifUrl
-                        ? `<img src="${escapeHtml(gifUrl)}" alt="GIF" loading="lazy" class="mt-1 rounded-xl max-w-[260px] sm:max-w-[300px] max-h-60 object-contain border border-white/10 bg-black/30" />`
-                        : `<p class="text-discord-text text-sm leading-relaxed break-words whitespace-pre-wrap mt-0.5">${escapeHtml(text)}</p>`;
-
+                        ? `<img src="${escapeHtml(gifUrl)}" alt="GIF" loading="lazy" class="msg-gif" referrerpolicy="no-referrer">`
+                        : `<div class="msg-text">${escapeHtml(text)}</div>`;
                     el.innerHTML = `
-                        <div class="w-8 h-8 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5" style="background:${color}">
-                            ${escapeHtml(getInitials(nick))}
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-baseline gap-2">
-                                <span class="font-semibold text-sm text-white">${escapeHtml(nick)}${sender === 'me' ? ' <span class="text-[10px] text-discord-muted font-normal">(Ty)</span>' : ''}</span>
-                                <span class="text-[10px] text-discord-muted">${timeStr}</span>
+                        <div class="msg-avatar" style="background:${getAvatarColor(nick)}">${escapeHtml(getInitials(nick))}</div>
+                        <div class="msg-content">
+                            <div class="msg-header">
+                                <span class="msg-author">${escapeHtml(nick)}${sender === 'me' ? ' <small>(Ty)</small>' : ''}</span>
+                                <span class="msg-time">${timeStr}</span>
                             </div>
                             ${contentHtml}
                         </div>
                     `;
                 }
-
                 messagesContainer.appendChild(el);
                 messagesContainer.scrollTop = messagesContainer.scrollHeight;
             }
@@ -889,7 +1831,7 @@
                 const b = document.createElement('button');
                 b.type = 'button';
                 b.textContent = em;
-                b.className = 'text-xl hover:bg-discord-hover rounded-lg p-1 transition-colors';
+                b.className = 'emoji-item';
                 b.addEventListener('click', () => {
                     chatInput.value += em;
                     chatInput.focus();
@@ -903,16 +1845,22 @@
             });
             closeEmojiBtn.addEventListener('click', () => emojiPicker.classList.add('hidden'));
 
-            // --- Panel GIF-ów (Tenor API + Fallback + własny URL) ---
-            function renderGifList(items, statusTextMsg) {
-                gifStatus.textContent = statusTextMsg;
+            // --- Panel GIF (Tenor API bez lokalnych plików 404) ---
+            function renderGifResults(items, message) {
+                gifStatus.textContent = message;
                 gifGrid.innerHTML = '';
                 items.forEach((item) => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'rounded-lg overflow-hidden border border-white/10 hover:border-discord-blurple bg-discord-darkest transition-all h-24 w-full';
+                    btn.className = 'gif-item';
                     btn.title = item.title || 'Wyślij GIF';
-                    btn.innerHTML = `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title || 'GIF')}" loading="lazy" class="w-full h-full object-cover" />`;
+                    const img = document.createElement('img');
+                    img.src = item.url;
+                    img.alt = item.title || 'GIF';
+                    img.loading = 'lazy';
+                    img.referrerPolicy = 'no-referrer';
+                    img.addEventListener('error', () => btn.remove());
+                    btn.appendChild(img);
                     btn.addEventListener('click', () => {
                         sendGifMessage(item.url);
                         gifPicker.classList.add('hidden');
@@ -924,12 +1872,13 @@
             async function searchTenorGifs(query) {
                 const q = (query || '').trim();
                 if (!q) {
-                    renderGifList(FALLBACK_GIFS, 'Popularne GIF-y');
+                    gifGrid.innerHTML = '';
+                    gifStatus.textContent = 'Wpisz frazę, aby wyszukać w Tenor, albo wklej bezpośredni link HTTPS.';
                     return;
                 }
-                gifStatus.textContent = 'Szukanie w Tenor...';
+                gifStatus.textContent = 'Szukanie GIF-ów w Tenor...';
+                gifGrid.innerHTML = '';
                 try {
-                    // Tenor publiczny klucz demo (LIVDSRZULELA) z fallbackiem
                     const url = `https://g.tenor.com/v1/search?q=${encodeURIComponent(q)}&key=LIVDSRZULELA&limit=12&media_filter=minimal`;
                     const res = await fetch(url);
                     if (!res.ok) throw new Error('Tenor HTTP error');
@@ -937,26 +1886,23 @@
                     const results = (data.results || [])
                         .map(r => ({
                             title: r.content_description || q,
-                            url: r.media?.[0]?.tinygif?.url || r.media?.[0]?.gif?.url
+                            url: r.media?.[0]?.tinygif?.url || r.media?.[0]?.gif?.url || ''
                         }))
-                        .filter(x => Boolean(x.url));
+                        .filter(x => x.url.startsWith('https://'));
+
                     if (results.length === 0) {
-                        renderGifList(FALLBACK_GIFS, 'Brak wyników — pokazuję popularne GIF-y');
-                    } else {
-                        renderGifList(results, `Wyniki dla: „${q}”`);
+                        gifStatus.textContent = `Brak wyników dla „${q}”. Spróbuj innej frazy lub wklej bezpośredni link HTTPS powyżej.`;
+                        return;
                     }
+                    renderGifResults(results, `Wyniki dla: „${q}”`);
                 } catch {
-                    renderGifList(FALLBACK_GIFS, 'Tryb offline/limit Tenor — popularne GIF-y (możesz też wkleić link)');
+                    gifStatus.textContent = 'Nie udało się połączyć z wyszukiwarką Tenor. Możesz wkleić własny link https://... (.gif/.webp/.png) powyżej.';
                 }
             }
 
             gifBtn.addEventListener('click', () => {
                 emojiPicker.classList.add('hidden');
-                const willShow = gifPicker.classList.contains('hidden');
                 gifPicker.classList.toggle('hidden');
-                if (willShow && gifGrid.children.length === 0) {
-                    renderGifList(FALLBACK_GIFS, 'Popularne GIF-y');
-                }
             });
             closeGifBtn.addEventListener('click', () => gifPicker.classList.add('hidden'));
             gifSearchBtn.addEventListener('click', () => searchTenorGifs(gifSearchInput.value));
@@ -967,9 +1913,12 @@
                 }
             });
             gifSendUrlBtn.addEventListener('click', () => {
-                const u = gifUrlInput.value.trim();
-                if (!u) return;
-                sendGifMessage(u);
+                const rawUrl = gifUrlInput.value.trim();
+                if (!rawUrl || !/^https?:\/\/\S+$/i.test(rawUrl)) {
+                    gifStatus.textContent = 'Wklej poprawny link zaczynający się od https:// (np. .gif, .webp lub .png).';
+                    return;
+                }
+                sendGifMessage(rawUrl);
                 gifUrlInput.value = '';
                 gifPicker.classList.add('hidden');
             });
@@ -982,12 +1931,8 @@
             // --- Strumienie lokalne (Audio + Wideo / Ekran) ---
             function getMyCompositeStream() {
                 const tracks = [];
-                if (localAudioStream) {
-                    localAudioStream.getAudioTracks().forEach(t => tracks.push(t));
-                }
-                if (activeVideoTrack) {
-                    tracks.push(activeVideoTrack);
-                }
+                if (localAudioStream) localAudioStream.getAudioTracks().forEach(t => tracks.push(t));
+                if (activeVideoTrack) tracks.push(activeVideoTrack);
                 return new MediaStream(tracks);
             }
 
@@ -1004,12 +1949,19 @@
                         const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
                         if (sender) {
                             sender.replaceTrack(newTrack || null).catch(() => {});
-                        } else if (newTrack) {
-                            // Jeśli nie było tracku wideo, ponów połączenie z nowym strumieniem
+                        } else if (newTrack && peer) {
                             const newCall = peer.call(peerId, getMyCompositeStream());
                             if (newCall) bindMediaConnection(newCall);
                         }
                     } catch {}
+                });
+            }
+
+            function broadcastData(payload) {
+                dataConns.forEach((conn) => {
+                    if (conn && conn.open) {
+                        try { conn.send(payload); } catch {}
+                    }
                 });
             }
 
@@ -1024,15 +1976,7 @@
                 });
             }
 
-            function broadcastData(payload) {
-                dataConns.forEach((conn) => {
-                    if (conn && conn.open) {
-                        try { conn.send(payload); } catch {}
-                    }
-                });
-            }
-
-            // --- Pobieranie mikrofonu ---
+            // --- Uprawnienia do mikrofonu ---
             async function requestMicrophone() {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                     return { stream: null, error: 'Przeglądarka nie obsługuje dostępu do mikrofonu.' };
@@ -1048,42 +1992,26 @@
                 }
             }
 
-            // --- Przyciski sterowania: Mute / Deafen / Wideo / Ekran ---
+            // --- Sterowanie: Mute / Deafen / Wideo / Ekran ---
             function updateControlsUI() {
-                // Mute
                 muteIconOn.classList.toggle('hidden', isMuted);
                 muteIconOff.classList.toggle('hidden', !isMuted);
-                muteBtn.classList.toggle('bg-discord-red/20', isMuted);
-                muteBtn.classList.toggle('border-discord-red/40', isMuted);
-                muteBtn.classList.toggle('bg-discord-main', !isMuted);
+                muteBtn.classList.toggle('state-danger', isMuted);
 
-                // Deafen
                 deafenIconOn.classList.toggle('hidden', isDeafened);
                 deafenIconOff.classList.toggle('hidden', !isDeafened);
-                deafenBtn.classList.toggle('bg-discord-red/20', isDeafened);
-                deafenBtn.classList.toggle('border-discord-red/40', isDeafened);
-                deafenBtn.classList.toggle('bg-discord-main', !isDeafened);
+                deafenBtn.classList.toggle('state-danger', isDeafened);
 
-                // Wideo
-                videoBtn.classList.toggle('bg-discord-green/25', isVideoOn);
-                videoBtn.classList.toggle('border-discord-green/50', isVideoOn);
-                videoBtn.classList.toggle('text-emerald-300', isVideoOn);
-                videoBtn.classList.toggle('bg-discord-main', !isVideoOn);
+                videoBtn.classList.toggle('state-green', isVideoOn);
                 videoLabel.textContent = isVideoOn ? 'Wideo WŁ' : 'Kamera';
 
-                // Ekran
-                screenBtn.classList.toggle('bg-discord-blurple/30', isScreenOn);
-                screenBtn.classList.toggle('border-discord-blurple/60', isScreenOn);
-                screenBtn.classList.toggle('text-indigo-200', isScreenOn);
-                screenBtn.classList.toggle('bg-discord-main', !isScreenOn);
+                screenBtn.classList.toggle('state-blurple', isScreenOn);
                 screenLabel.textContent = isScreenOn ? 'Stop ekran' : 'Ekran';
             }
 
             muteBtn.addEventListener('click', () => {
                 isMuted = !isMuted;
-                if (localAudioStream) {
-                    localAudioStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
-                }
+                if (localAudioStream) localAudioStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
                 updateControlsUI();
                 broadcastState();
                 renderAllParticipants();
@@ -1103,6 +2031,30 @@
                 renderAllParticipants();
             });
 
+            function stopCamera() {
+                if (localCameraStream) {
+                    localCameraStream.getTracks().forEach(t => t.stop());
+                    localCameraStream = null;
+                }
+                if (!isScreenOn) {
+                    activeVideoTrack = null;
+                    replaceVideoTrackInAllCalls(null);
+                }
+                isVideoOn = false;
+            }
+
+            function stopScreenShare() {
+                if (localScreenStream) {
+                    localScreenStream.getTracks().forEach(t => t.stop());
+                    localScreenStream = null;
+                }
+                if (!isVideoOn) {
+                    activeVideoTrack = null;
+                    replaceVideoTrackInAllCalls(null);
+                }
+                isScreenOn = false;
+            }
+
             videoBtn.addEventListener('click', async () => {
                 if (isVideoOn) {
                     stopCamera();
@@ -1121,18 +2073,6 @@
                 broadcastState();
                 renderAllParticipants();
             });
-
-            function stopCamera() {
-                if (localCameraStream) {
-                    localCameraStream.getTracks().forEach(t => t.stop());
-                    localCameraStream = null;
-                }
-                if (!isScreenOn) {
-                    activeVideoTrack = null;
-                    replaceVideoTrackInAllCalls(null);
-                }
-                isVideoOn = false;
-            }
 
             screenBtn.addEventListener('click', async () => {
                 if (isScreenOn) {
@@ -1159,21 +2099,39 @@
                 renderAllParticipants();
             });
 
-            function stopScreenShare() {
-                if (localScreenStream) {
-                    localScreenStream.getTracks().forEach(t => t.stop());
-                    localScreenStream = null;
-                }
-                if (!isVideoOn) {
-                    activeVideoTrack = null;
-                    replaceVideoTrackInAllCalls(null);
-                }
-                isScreenOn = false;
-            }
-
-            // --- Logika PeerJS Mesh (4 sloty: 0..3) ---
+            // --- Logika PeerJS Mesh z inteligentnym retry ---
             function slotPeerId(pin, slot) {
                 return `${ROOM_PREFIX}${pin}-slot-${slot}`;
+            }
+
+            function clearRetryForPeer(targetId) {
+                const t = retryTimers.get(targetId);
+                if (t) {
+                    clearTimeout(t);
+                    retryTimers.delete(targetId);
+                }
+                retryCounts.delete(targetId);
+            }
+
+            function scheduleSlotRetry(targetId) {
+                if (!inRoom || !peer || targetId === myPeerId) return;
+                const existingConn = dataConns.get(targetId);
+                if (existingConn && existingConn.open) {
+                    clearRetryForPeer(targetId);
+                    return;
+                }
+                const tries = retryCounts.get(targetId) || 0;
+                if (tries >= SLOT_MAX_RETRIES) return;
+                if (retryTimers.has(targetId)) return;
+
+                retryCounts.set(targetId, tries + 1);
+                const timer = setTimeout(() => {
+                    retryTimers.delete(targetId);
+                    if (inRoom && peer && !peer.destroyed) {
+                        connectToSingleSlot(targetId);
+                    }
+                }, SLOT_RETRY_DELAY_MS);
+                retryTimers.set(targetId, timer);
             }
 
             function ensureParticipantRecord(peerId, nickFallback = 'Użytkownik') {
@@ -1195,22 +2153,28 @@
 
             function bindDataConnection(conn) {
                 const remoteId = conn.peer;
+                clearRetryForPeer(remoteId);
                 dataConns.set(remoteId, conn);
 
-                conn.on('open', () => {
+                const onOpen = () => {
                     ensureParticipantRecord(remoteId, 'Łączenie...');
-                    conn.send({
-                        type: 'state',
-                        nick: myNick,
-                        muted: isMuted,
-                        deafened: isDeafened,
-                        videoOn: isVideoOn,
-                        screenOn: isScreenOn
-                    });
-                    updateStatus('Połączono', 'bg-discord-green');
+                    try {
+                        conn.send({
+                            type: 'state',
+                            nick: myNick,
+                            muted: isMuted,
+                            deafened: isDeafened,
+                            videoOn: isVideoOn,
+                            screenOn: isScreenOn
+                        });
+                    } catch {}
+                    updateStatus('Połączono', 'online');
                     startSessionTimer();
                     renderAllParticipants();
-                });
+                };
+
+                if (conn.open) onOpen();
+                else conn.on('open', onOpen);
 
                 conn.on('data', (payload) => {
                     if (!payload || typeof payload !== 'object') return;
@@ -1234,12 +2198,8 @@
                     }
                 });
 
-                conn.on('close', () => {
-                    removeParticipant(remoteId);
-                });
-                conn.on('error', () => {
-                    removeParticipant(remoteId);
-                });
+                conn.on('close', () => removeParticipant(remoteId));
+                conn.on('error', () => scheduleSlotRetry(remoteId));
             }
 
             function bindMediaConnection(call) {
@@ -1274,69 +2234,94 @@
                     }
                     mediaConns.delete(remoteId);
                 });
+
+                call.on('error', () => scheduleSlotRetry(remoteId));
             }
 
             function removeParticipant(peerId) {
+                clearRetryForPeer(peerId);
                 const p = participants.get(peerId);
                 if (p) {
-                    addMessage({ type: 'system', text: `${p.nick} opuścił(a) pokój.` });
+                    if (p.nick && p.nick !== 'Łączenie...') {
+                        addMessage({ type: 'system', text: `${p.nick} opuścił(a) pokój.` });
+                    }
                     if (p.audioEl) p.audioEl.remove();
                     participants.delete(peerId);
                 }
                 dataConns.delete(peerId);
                 mediaConns.delete(peerId);
                 if (participants.size === 0) {
-                    updateStatus('Oczekiwanie...', 'bg-discord-yellow');
+                    updateStatus('Oczekiwanie...', 'waiting');
                 }
                 renderAllParticipants();
+            }
+
+            function connectToSingleSlot(targetId) {
+                if (!peer || peer.destroyed || targetId === myPeerId) return;
+                const existing = dataConns.get(targetId);
+                if (existing && existing.open) return;
+
+                try {
+                    const conn = peer.connect(targetId, { reliable: true });
+                    if (conn) bindDataConnection(conn);
+                } catch {}
+
+                try {
+                    if (!mediaConns.has(targetId)) {
+                        const call = peer.call(targetId, getMyCompositeStream());
+                        if (call) bindMediaConnection(call);
+                    }
+                } catch {}
             }
 
             function connectToOtherSlots() {
                 for (let s = 0; s < MAX_SLOTS; s++) {
                     if (s === mySlot) continue;
-                    const targetId = slotPeerId(currentPin, s);
-                    if (dataConns.has(targetId)) continue;
-
-                    const conn = peer.connect(targetId, { reliable: true });
-                    if (conn) {
-                        conn.on('open', () => bindDataConnection(conn));
-                    }
-
-                    const call = peer.call(targetId, getMyCompositeStream());
-                    if (call) bindMediaConnection(call);
+                    connectToSingleSlot(slotPeerId(currentPin, s));
                 }
+            }
+
+            function extractTargetPeerFromError(err) {
+                const msg = (err && err.message) ? String(err.message) : '';
+                const match = msg.match(/tiscord-room-\d+-slot-\d+/);
+                return match ? match[0] : null;
             }
 
             function tryClaimSlot(pin, slot = 0) {
                 if (slot >= MAX_SLOTS) {
-                    showLoginStatus('Pokój jest pełny (maksymalnie 4 osoby).', 'error');
+                    showLoginStatus('Pokój jest pełny (maksymalnie 4 osoby). Wybierz inny PIN.', 'error');
                     setConnectLoading(false);
                     return;
                 }
 
                 const candidateId = slotPeerId(pin, slot);
-                const candidatePeer = new Peer(candidateId, { debug: 1 });
+                const candidatePeer = new Peer(candidateId, {
+                    debug: 1,
+                    config: { iceServers: PEER_ICE_SERVERS }
+                });
 
                 candidatePeer.on('open', () => {
                     peer = candidatePeer;
                     myPeerId = candidateId;
                     mySlot = slot;
+                    inRoom = true;
                     setConnectLoading(false);
                     enterRoomUI();
 
-                    // Nasłuchuj przychodzących połączeń
                     peer.on('connection', (conn) => bindDataConnection(conn));
                     peer.on('call', (call) => {
                         call.answer(getMyCompositeStream());
                         bindMediaConnection(call);
                     });
                     peer.on('error', (err) => {
-                        if (err.type !== 'peer-unavailable') {
-                            console.warn('Peer error:', err);
+                        if (err.type === 'peer-unavailable') {
+                            const targetId = extractTargetPeerFromError(err);
+                            if (targetId) scheduleSlotRetry(targetId);
+                        } else {
+                            console.warn('PeerJS error:', err);
                         }
                     });
 
-                    // Połącz się z pozostałymi zajętymi slotami w topologii mesh
                     connectToOtherSlots();
                 });
 
@@ -1355,21 +2340,25 @@
             function enterRoomUI() {
                 loginScreen.classList.add('hidden');
                 appScreen.classList.remove('hidden');
-                appScreen.classList.add('flex');
                 roomPinBadge.textContent = `Pokój #${currentPin}`;
                 messagesContainer.innerHTML = '';
                 renderTimer();
                 updateControlsUI();
-                updateStatus('Oczekiwanie...', 'bg-discord-yellow');
+                updateStatus('Oczekiwanie...', 'waiting');
                 micWarningBanner.classList.toggle('hidden', Boolean(localAudioStream));
-                addMessage({ type: 'system', text: `Dołączyłeś(aś) jako ${myNick} do pokoju #${currentPin}. Maksymalnie 4 osoby.` });
+                addMessage({ type: 'system', text: `Dołączyłeś(aś) jako ${myNick} do pokoju #${currentPin} (slot ${mySlot + 1}/${MAX_SLOTS}).` });
                 renderAllParticipants();
                 startVadLoop();
             }
 
             // --- Twardy reset sesji ---
             function cleanupAll() {
+                inRoom = false;
                 stopSessionTimer();
+                retryTimers.forEach(t => clearTimeout(t));
+                retryTimers.clear();
+                retryCounts.clear();
+
                 if (vadInterval) { clearInterval(vadInterval); vadInterval = null; }
                 if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
                 localAnalyser = null;
@@ -1412,7 +2401,6 @@
                 emojiPicker.classList.add('hidden');
                 gifPicker.classList.add('hidden');
                 appScreen.classList.add('hidden');
-                appScreen.classList.remove('flex');
                 loginScreen.classList.remove('hidden');
                 setConnectLoading(false);
             }
